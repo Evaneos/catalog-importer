@@ -36,6 +36,7 @@ type SyncOptions struct {
 	SourceRepoUrl             string
 	CatalogEntriesAPIPageSize int
 	NoProgress                bool
+	SkipSchemaSync            bool
 }
 
 func (opt *SyncOptions) Bind(cmd *kingpin.CmdClause) *SyncOptions {
@@ -69,6 +70,8 @@ func (opt *SyncOptions) Bind(cmd *kingpin.CmdClause) *SyncOptions {
 		IntVar(&opt.CatalogEntriesAPIPageSize)
 	cmd.Flag("no-progress", "Disable progress bars (useful for cron jobs and output redirection)").
 		BoolVar(&opt.NoProgress)
+	cmd.Flag("skip-schema-sync", "Skip updating catalog type schemas, only sync entries").
+		BoolVar(&opt.SkipSchemaSync)
 
 	return opt
 }
@@ -303,8 +306,9 @@ createCatalogType:
 		catalogTypesByOutput[model.TypeName] = catalogType
 	}
 
-	OUT("\n↻ Syncing catalog type schemas...")
-	if opt.DryRun {
+	if opt.SkipSchemaSync {
+		OUT("\n⊘ Skipping catalog type schema sync (--skip-schema-sync)")
+	} else if opt.DryRun {
 		for _, model := range cfg.AllOutputTypes() {
 			catalogType := catalogTypesByOutput[model.TypeName]
 
